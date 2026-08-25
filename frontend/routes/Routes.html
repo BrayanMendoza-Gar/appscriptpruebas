@@ -3,13 +3,15 @@
  function Routes() {
   return (
     <Router>
-        <h2>Este es el router</h2>
+        <h2 className="text-blue-500 font-bold text-2xl">Este es el router</h2>
+        <Header />
+        <Redirect to ="/" />
       <Switch>  
-
+        <Route  exact path="/" component={Inicio} />
+        <Route  exact path="/formularioRegistro" component={FormularioRegistro} />
       </Switch>
     </Router>
   );
 }
 
-
-//</script">
+//</script>
