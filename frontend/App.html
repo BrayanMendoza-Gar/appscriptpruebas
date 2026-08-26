@@ -1,12 +1,93 @@
-//<script type="text/jsx">
+<script type="text/babel">
+  function App() {
+    const [datos, setDatos] = useState(null);
+    const [cargando, setCargando] = useState(true);
+    const [actualizando, setActualizando] = useState(false);
+    const [error, setError] = useState("");
 
-function App() {
+    async function cargarDatos(esActualizacion) {
+      if (esActualizacion) setActualizando(true);
+      else setCargando(true);
+      setError("");
+      try {
+        const respuesta = await obtenerDatosInicialesApi();
+        setDatos(respuesta);
+        if (esActualizacion) {
+          const sincronizadas = Number(respuesta.solicitudesSincronizadas || 0);
+          const total = respuesta.solicitudes.length;
+          const detalle = sincronizadas
+            ? sincronizadas === 1
+              ? " Se incorporó 1 solicitud nueva."
+              : " Se incorporaron " + sincronizadas + " solicitudes nuevas."
+            : total === 1
+              ? " 1 solicitud disponible."
+              : " " + total + " solicitudes disponibles.";
+          message.success("Solicitudes actualizadas." + detalle);
+        }
+      } catch (errorCarga) {
+        const mensajeError = errorCarga.message || "No fue posible cargar la aplicación.";
+        if (esActualizacion && datos) {
+          message.error("No fue posible actualizar las solicitudes. " + mensajeError);
+        } else {
+          setError(mensajeError);
+        }
+      } finally {
+        setCargando(false);
+        setActualizando(false);
+      }
+    }
 
-  return (
-    <Routes />
-  )
-}
+    useEffect(function () {
+      cargarDatos(false);
+    }, []);
 
-ReactDOM.render(<App />, document.getElementById('root'));
+    if (cargando) {
+      return (
+        <div className="loading-screen">
+          <div className="loading-card">
+            <Spin size="large" />
+            <p>Validando tu acceso y cargando solicitudes…</p>
+          </div>
+        </div>
+      );
+    }
 
-//</script>
+    if (error) {
+      return (
+        <div className="error-screen">
+          <Result
+            status="error"
+            title="No fue posible abrir el panel"
+            subTitle={error}
+            extra={<Button type="primary" onClick={function () { cargarDatos(false); }}>Reintentar</Button>}
+          />
+        </div>
+      );
+    }
+
+    if (!datos || !datos.sesion.autorizado) {
+      const motivo = datos && datos.sesion
+        ? datos.sesion.motivo
+        : "No se pudo validar la sesión.";
+      return (
+        <div className="error-screen">
+          <Result
+            icon={<SafetyCertificateOutlined style={{ color: "#c84755" }} />}
+            title="Acceso denegado"
+            subTitle={motivo}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <Dashboard
+        datos={datos}
+        refreshing={actualizando}
+        onRefresh={function () { return cargarDatos(true); }}
+      />
+    );
+  }
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+</script>

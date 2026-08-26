@@ -1,9 +1,343 @@
-//<script type="text/jsx">
+<script type="text/babel">
+  const ESTADOS_UI = {
+    PENDIENTE: { etiqueta: "Pendiente", color: "gold" },
+    EN_REVISION: { etiqueta: "En revisión", color: "blue" },
+    APROBADA: { etiqueta: "Aprobada", color: "green" },
+    RECHAZADA: { etiqueta: "Rechazada", color: "red" },
+  };
 
-function Inicio() {
-  return (
-    <div>Este es el componente inicio</div>
-  )
-}
+  function etiquetaEstadoUi(estado) {
+    return ESTADOS_UI[estado] || {
+      etiqueta: estado || "Sin estado",
+      color: "default",
+    };
+  }
 
-//</script>
+  function EstadoTag({ estado }) {
+    const config = etiquetaEstadoUi(estado);
+    return <Tag color={config.color}>{config.etiqueta}</Tag>;
+  }
+
+  function SolicitudesTable({ solicitudes, onAction, loading }) {
+    const columnas = [
+      {
+        title: "Solicitud",
+        dataIndex: "id",
+        key: "id",
+        width: 190,
+        render: function (id, solicitud) {
+          return (
+            <div>
+              <div className="request-id">{id}</div>
+              <div className="cell-secondary">{solicitud.marcaTemporal}</div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "Tienda / solicitante",
+        key: "tienda",
+        width: 190,
+        render: function (_, solicitud) {
+          return (
+            <div>
+              <div className="cell-primary">Tienda {solicitud.numeroTienda}</div>
+              <div className="cell-secondary">{solicitud.nombre}</div>
+              <div className="cell-secondary">{solicitud.correoSolicitante}</div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "Región",
+        dataIndex: "region",
+        key: "region",
+        width: 90,
+        render: function (region) { return <Tag>{region}</Tag>; },
+      },
+      {
+        title: "Equipo",
+        key: "equipo",
+        render: function (_, solicitud) {
+          return (
+            <div className="product-cell">
+              <div className="cell-primary">{solicitud.marca} {solicitud.modelo}</div>
+              <div className="cell-secondary">{solicitud.distribuidor}</div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "Cantidad",
+        dataIndex: "cantidad",
+        key: "cantidad",
+        width: 100,
+        align: "center",
+        render: function (cantidad) {
+          return <span className="quantity-pill">{cantidad}</span>;
+        },
+      },
+      {
+        title: "Estado",
+        dataIndex: "estado",
+        key: "estado",
+        width: 120,
+        render: function (estado) { return <EstadoTag estado={estado} />; },
+      },
+      {
+        title: "Acciones",
+        key: "acciones",
+        width: 220,
+        fixed: "right",
+        render: function (_, solicitud) {
+          if (solicitud.estado === "EN_REVISION") {
+            return (
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<CheckCircleOutlined />}
+                  onClick={function () { onAction(solicitud, "APROBADA"); }}
+                >
+                  Aprobar
+                </Button>
+                <Button
+                  danger
+                  icon={<CloseCircleOutlined />}
+                  onClick={function () { onAction(solicitud, "RECHAZADA"); }}
+                >
+                  Rechazar
+                </Button>
+              </Space>
+            );
+          }
+          return <Text type="secondary">Sin acciones</Text>;
+        },
+      },
+    ];
+
+    return (
+      <Table
+        rowKey="id"
+        loading={loading}
+        columns={columnas}
+        dataSource={solicitudes}
+        pagination={{ pageSize: 8, showSizeChanger: false }}
+        scroll={{ x: 1150 }}
+        locale={{ emptyText: <Empty description="No hay solicitudes en este estado" /> }}
+      />
+    );
+  }
+
+  function HistorialTable({ historial }) {
+    const columnas = [
+      { title: "Fecha", dataIndex: "fecha", key: "fecha", width: 160 },
+      {
+        title: "Solicitud",
+        dataIndex: "idSolicitud",
+        key: "idSolicitud",
+        width: 190,
+        render: function (id) { return <span className="request-id">{id}</span>; },
+      },
+      {
+        title: "Movimiento",
+        key: "movimiento",
+        width: 230,
+        render: function (_, movimiento) {
+          return (
+            <Space>
+              <EstadoTag estado={movimiento.estadoAnterior} />
+              <span>→</span>
+              <EstadoTag estado={movimiento.estadoActual} />
+            </Space>
+          );
+        },
+      },
+      { title: "Supervisor", dataIndex: "correoSupervisor", key: "correoSupervisor", width: 220 },
+      { title: "Destinatario", dataIndex: "correoSolicitante", key: "correoSolicitante", width: 220 },
+      { title: "Comentario", dataIndex: "comentario", key: "comentario" },
+      {
+        title: "Notificación",
+        dataIndex: "notificacion",
+        key: "notificacion",
+        width: 190,
+        render: function (valor) {
+          const enviada = valor === "ENVIADA";
+          return <Tag color={enviada ? "green" : "orange"}>{valor || "Sin registro"}</Tag>;
+        },
+      },
+    ];
+
+    return (
+      <Table
+        rowKey="idMovimiento"
+        columns={columnas}
+        dataSource={historial}
+        pagination={{ pageSize: 8, showSizeChanger: false }}
+        scroll={{ x: 1100 }}
+        locale={{ emptyText: <Empty description="Todavía no hay movimientos" /> }}
+      />
+    );
+  }
+
+  function Dashboard({ datos, onRefresh, refreshing }) {
+    const [busqueda, setBusqueda] = useState("");
+    const [accion, setAccion] = useState(null);
+    const [comentario, setComentario] = useState("");
+    const [guardando, setGuardando] = useState(false);
+
+    const solicitudesFiltradas = useMemo(function () {
+      const termino = busqueda.trim().toLowerCase();
+      if (!termino) return datos.solicitudes;
+      return datos.solicitudes.filter(function (solicitud) {
+        return [
+          solicitud.id,
+          solicitud.nombre,
+          solicitud.correoSolicitante,
+          solicitud.numeroTienda,
+          solicitud.region,
+          solicitud.distribuidor,
+          solicitud.marca,
+          solicitud.modelo,
+        ].join(" ").toLowerCase().indexOf(termino) !== -1;
+      });
+    }, [datos.solicitudes, busqueda]);
+
+    const porEstado = function (estado) {
+      return solicitudesFiltradas.filter(function (solicitud) {
+        return solicitud.estado === estado;
+      });
+    };
+    const finalizadas = solicitudesFiltradas.filter(function (solicitud) {
+      return solicitud.estado === "APROBADA" || solicitud.estado === "RECHAZADA";
+    });
+    const conteos = datos.solicitudes.reduce(function (acumulado, solicitud) {
+      acumulado[solicitud.estado] = (acumulado[solicitud.estado] || 0) + 1;
+      return acumulado;
+    }, {});
+
+    function abrirAccion(solicitud, estado) {
+      setComentario("");
+      setAccion({ solicitud: solicitud, estado: estado });
+    }
+
+    async function confirmarAccion() {
+      if (!accion) return;
+      setGuardando(true);
+      try {
+        const resultado = await cambiarEstadoSolicitudApi(
+          accion.solicitud.id,
+          accion.estado,
+          comentario
+        );
+        if (resultado.notificacion === "SIN_CORREO_SOLICITANTE") {
+          message.warning(resultado.mensaje + " No se encontró el correo del solicitante.");
+        } else if (resultado.notificacion && resultado.notificacion.indexOf("ERROR") === 0) {
+          message.warning(resultado.mensaje + " El correo al solicitante no pudo enviarse.");
+        } else {
+          message.success(resultado.mensaje);
+        }
+        setAccion(null);
+        setComentario("");
+        await onRefresh();
+      } catch (error) {
+        message.error(error.message || "No fue posible actualizar la solicitud.");
+      } finally {
+        setGuardando(false);
+      }
+    }
+
+    return (
+      <div className="app-shell">
+        <AppHeader sesion={datos.sesion} onRefresh={onRefresh} refreshing={refreshing} />
+        <main className="main-content">
+          <div className="intro-row">
+            <div>
+              <p className="eyebrow">Panel del supervisor</p>
+              <Title level={2} className="page-title">Solicitudes de stock</Title>
+              <Text type="secondary">Administra únicamente las solicitudes de tus regiones.</Text>
+            </div>
+            <div className="region-tags">
+              {datos.sesion.regiones.map(function (region) {
+                return <Tag color="geekblue" key={region}>{region}</Tag>;
+              })}
+            </div>
+          </div>
+
+          <Row gutter={[16, 16]} className="stats-grid">
+            <Col xs={24} md={8}>
+              <Card className="stat-card stat-review"><Statistic title="En revisión" value={conteos.EN_REVISION || 0} /></Card>
+            </Col>
+            <Col xs={24} md={8}>
+              <Card className="stat-card stat-approved"><Statistic title="Aprobadas" value={conteos.APROBADA || 0} /></Card>
+            </Col>
+            <Col xs={24} md={8}>
+              <Card className="stat-card stat-rejected"><Statistic title="Rechazadas" value={conteos.RECHAZADA || 0} /></Card>
+            </Col>
+          </Row>
+
+          <Card className="table-card">
+            <div className="toolbar">
+              <div>
+                <Text strong>Seguimiento de solicitudes</Text><br />
+                <Text type="secondary">Los cambios quedan registrados automáticamente.</Text>
+              </div>
+              <Input
+                allowClear
+                prefix={<SearchOutlined />}
+                placeholder="Buscar tienda, región, marca o modelo"
+                value={busqueda}
+                onChange={function (evento) { setBusqueda(evento.target.value); }}
+              />
+            </div>
+            <div className="tabs-wrap">
+              <Tabs defaultActiveKey="EN_REVISION">
+                <TabPane tab={"En revisión (" + (conteos.EN_REVISION || 0) + ")"} key="EN_REVISION">
+                  <SolicitudesTable solicitudes={porEstado("EN_REVISION")} onAction={abrirAccion} loading={refreshing} />
+                </TabPane>
+                <TabPane tab={"Finalizadas (" + finalizadas.length + ")"} key="FINALIZADAS">
+                  <SolicitudesTable solicitudes={finalizadas} onAction={abrirAccion} loading={refreshing} />
+                </TabPane>
+                <TabPane tab="Historial" key="HISTORIAL">
+                  <HistorialTable historial={datos.historial} />
+                </TabPane>
+              </Tabs>
+            </div>
+          </Card>
+        </main>
+
+        <Modal
+          visible={Boolean(accion)}
+          title={accion ? etiquetaEstadoUi(accion.estado).etiqueta + " solicitud" : "Actualizar solicitud"}
+          okText="Confirmar"
+          cancelText="Cancelar"
+          confirmLoading={guardando}
+          okButtonProps={{ danger: Boolean(accion && accion.estado === "RECHAZADA") }}
+          onOk={confirmarAccion}
+          onCancel={function () { if (!guardando) setAccion(null); }}
+        >
+          {accion && (
+            <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+              <Alert
+                type="info"
+                showIcon
+                message={accion.solicitud.id}
+                description={accion.solicitud.marca + " " + accion.solicitud.modelo + " · Tienda " + accion.solicitud.numeroTienda}
+              />
+              <div>
+                <Text strong>Comentario para el solicitante (opcional)</Text>
+                <Input.TextArea
+                  rows={4}
+                  maxLength={500}
+                  showCount
+                  value={comentario}
+                  onChange={function (evento) { setComentario(evento.target.value); }}
+                  placeholder="Este comentario se incluirá en el correo"
+                />
+              </div>
+            </Space>
+          )}
+        </Modal>
+      </div>
+    );
+  }
+</script>

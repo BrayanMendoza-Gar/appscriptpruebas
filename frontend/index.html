@@ -1,32 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Control de stock de celulares</title>
     <?!= include('frontend/config/cdn') ?>
-</head>
-<body>
+    <?!= include('frontend/styles') ?>
+  </head>
+  <body>
     <div id="root"></div>
-</body>
-
-<components style="display:none">
-    <!-- importaciones -->
-
-    <!-- constantes-->
     <?!= include('frontend/config/constantesCdn') ?>
-
-    <!-- rutas -->
-    <?!= include('frontend/routes/Routes') ?>
-
-
-    <!-- vistas -->
-    <?!= include('frontend/views/Inicio') ?>
+    <?!= include('frontend/services/Api') ?>
     <?!= include('frontend/components/Header') ?>
-    <?!= include('frontend/views/formularios/FormularioRegistro') ?>
-    <!-- componente raiz -->
+    <?!= include('frontend/views/Inicio') ?>
     <?!= include('frontend/App') ?>
-
-</components>
-
+  </body>
 </html>

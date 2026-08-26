@@ -1,14 +1,14 @@
-const doGet = () =>
-  HtmlService.createTemplateFromFile("frontend/index")
+function doGet() {
+  return HtmlService.createTemplateFromFile("frontend/index")
     .evaluate()
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .setSandboxMode(HtmlService.SandboxMode.IFRAME)
     .addMetaTag(
       "viewport",
-      'width=device-width,user-scalable=no,initial-scale=1,maximum-scale=1,minimum-scale=1"'
+      "width=device-width,user-scalable=no,initial-scale=1,maximum-scale=1,minimum-scale=1"
     )
-    .setTitle("Proyecto de prueba appscript")
-    .setFaviconUrl("https://image.flaticon.com/icons/png/512/953/953720.png");
+    .setTitle("Control de stock de celulares");
+}
 
-    const include = (ruta) =>
-     HtmlService.createHtmlOutputFromFile(ruta).getContent();
+function include(ruta) {
+  return HtmlService.createHtmlOutputFromFile(ruta).getContent();
+}

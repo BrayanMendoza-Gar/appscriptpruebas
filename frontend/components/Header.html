@@ -1,24 +1,33 @@
-//<script type="text/jsx">
+<script type="text/babel">
+  function AppHeader({ sesion, onRefresh, refreshing }) {
+    return (
+      <header className="app-header">
+        <div className="brand-block">
+          <div className="brand-mark"><InboxOutlined /></div>
+          <div>
+            <p className="brand-title">Control de stock</p>
+            <p className="brand-subtitle">Solicitudes de celulares</p>
+          </div>
+        </div>
 
-function Header() {
-  return (
-    <div className="shadow-2xl p-5">
-        <h2 className="text-2xl font-bold"> Proyecto desde cero</h2>
-        <Link 
-        className="mr-3 px-3 py-1 bg-blue-700 text-white rounded 2xl" 
-        to="/">
-             Inicio
-          </Link>
-        <Link 
-        className="mr-3 px-3 py-1 bg-green-500 text-white rounded 2xl" 
-        to="/formularioRegistro">F
-        ormulario de Registro
-        </Link>
-    </div>
-  )
-}
-
-
-
-
-//</script>
+        <div className="user-block">
+          <div>
+            <p className="user-name">{sesion.nombre}</p>
+            <p className="user-email">{sesion.correo}</p>
+          </div>
+          <Tooltip title="Actualizar solicitudes">
+            <Button
+              ghost
+              shape="circle"
+              htmlType="button"
+              aria-label="Actualizar solicitudes"
+              icon={<ReloadOutlined spin={refreshing} />}
+              onClick={onRefresh}
+              disabled={refreshing}
+            />
+          </Tooltip>
+        </div>
+      </header>
+    );
+  }
+</script>

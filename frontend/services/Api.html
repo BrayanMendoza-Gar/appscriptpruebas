@@ -1,0 +1,23 @@
+<script type="text/babel">
+  function obtenerDatosInicialesApi() {
+    return new Promise(function (resolve, reject) {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function (error) {
+          reject(new Error(error && error.message ? error.message : String(error)));
+        })
+        .obtenerDatosIniciales();
+    });
+  }
+
+  function cambiarEstadoSolicitudApi(idSolicitud, estado, comentario) {
+    return new Promise(function (resolve, reject) {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function (error) {
+          reject(new Error(error && error.message ? error.message : String(error)));
+        })
+        .cambiarEstadoSolicitud(idSolicitud, estado, comentario);
+    });
+  }
+</script>
